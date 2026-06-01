@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MiniTube</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body{margin:0;font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0}
+    .app{min-height:100vh}
+    .top{display:flex;gap:12px;align-items:center;padding:16px 20px;background:#111827;position:sticky;top:0}
+    .brand{font-weight:800;color:#fff}
+    .search{flex:1;padding:12px 14px;border-radius:999px;border:0;background:#1f2937;color:#fff}
+    .layout{display:grid;grid-template-columns:240px 1fr;min-height:calc(100vh - 64px)}
+    .side{padding:18px;background:#111827;border-right:1px solid #243045}
+    .side a{display:block;padding:10px 0;color:#cbd5e1;text-decoration:none}
+    .content{padding:20px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
+    .card{background:#111827;border:1px solid #243045;border-radius:18px;overflow:hidden;cursor:pointer}
+    .thumb{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+    .meta{padding:12px}
+    .meta h3{margin:0 0 6px;font-size:16px;color:#fff}
+    .meta p{margin:0;color:#94a3b8;font-size:13px;line-height:1.4}
+    .watch{display:grid;grid-template-columns:1.7fr .9fr;gap:20px}
+    video{width:100%;border-radius:18px;background:#000}
+    .panel{background:#111827;border:1px solid #243045;border-radius:18px;padding:16px}
+    .btn{background:#ef4444;color:#fff;border:0;border-radius:999px;padding:10px 16px;font-weight:700}
+    @media(max-width:900px){.layout,.watch{grid-template-columns:1fr}.side{display:none}}
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const API = 'http://127.0.0.1:8000';
+    function App(){
+      const [videos,setVideos]=React.useState([])
+      const [query,setQuery]=React.useState('')
+      const [selected,setSelected]=React.useState(null)
+      const [trending,setTrending]=React.useState([])
+      React.useEffect(()=>{loadVideos();loadTrending()},[])
+      async function loadVideos(){const r=await fetch(API+'/api/videos');setVideos(await r.json())}
+      async function loadTrending(){const r=await fetch(API+'/api/trending');setTrending(await r.json())}
+      async function doSearch(q){setQuery(q); if(!q.trim()){loadVideos(); return;} const r=await fetch(API+`/api/search?q=${encodeURIComponent(q)}`); setVideos(await r.json())}
+      if(selected){
+        return <div className='app'>
+          <div className='top'><div className='brand'>MiniTube</div><input className='search' placeholder='Search' value={query} onChange={e=>doSearch(e.target.value)} /><button className='btn' onClick={()=>setSelected(null)}>Back</button></div>
+          <div className='content watch'>
+            <div>
+              <video controls autoPlay src={selected.videoUrl}></video>
+              <h1>{selected.title}</h1>
+              <p>{selected.views.toLocaleString()} views · {selected.channelName}</p>
+              <p>{selected.description}</p>
+            </div>
+            <div className='panel'>
+              <h3>Up next</h3>
+              {trending.filter(v=>v.id!==selected.id).map(v=><div key={v.id} className='card' style={{marginBottom:12}} onClick={()=>setSelected(v)}><img className='thumb' src={v.thumbnailUrl}/><div className='meta'><h3>{v.title}</h3><p>{v.channelName}</p></div></div>)}
+            </div>
+          </div>
+        </div>
+      }
+      return <div className='app'>
+        <div className='top'><div className='brand'>MiniTube</div><input className='search' placeholder='Search videos...' value={query} onChange={e=>doSearch(e.target.value)} /></div>
+        <div className='layout'>
+          <aside className='side'><a href='#'>Home</a><a href='#'>Trending</a><a href='#'>Subscriptions</a><a href='#'>Library</a></aside>
+          <main className='content'>
+            <h2>Trending</h2>
+            <div className='grid'>
+              {videos.map(v=><div key={v.id} className='card' onClick={()=>setSelected(v)}><img className='thumb' src={v.thumbnailUrl}/><div className='meta'><h3>{v.title}</h3><p>{v.channelName} · {v.views.toLocaleString()} views</p></div></div>)}
+            </div>
+          </main>
+        </div>
+      </div>
+    }
+    ReactDOM.createRoot(document.getElementById('root')).render(<App/>)
+  </script>
+</body>
+</html>
